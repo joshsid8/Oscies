@@ -14,5 +14,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(raylib)
 
 add_executable(cpp_synth main.cpp
-        main.cpp)
+        main.cpp
+        oscy.cpp
+        oscy.h)
 target_link_libraries(cpp_synth PRIVATE raylib)
