@@ -1,17 +1,21 @@
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <atomic>
 #include "oscy.h"
 #include "raylib.h"
+#include "voyss.h"
 
-oscy oscie;
-std::atomic isPlaying = false;
+static std::array<voyss, 8> voysses;
+// remove the singular oscillator variable and use the voices class
+//oscy oscie;
+static std::atomic isPlaying = false;
 
 constexpr std::array windowSize = { 800, 600 };
 
-AudioStream streem;
-std::array<float, 512> buffa;
-float phase = 0;
+static AudioStream streem;
+static std::array<float, 512> buffa;
+static oscy::waveform mainWaveform = oscy::Sine;
 
 // Keynotes
 struct KeyNote {
@@ -35,7 +39,7 @@ constexpr std::array<KeyNote, 13> keyboard = {{
     {KEY_K, 523.25f}  // C5
 }};
 std::array Keys = {"C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5"};
-std::atomic activeFreq{0.0f};
+//std::atomic activeFreq{0.0f};
 
 void drawScope(const std::array<float, 512>& samples) {
     for (int i = 0; i < samples.size() - 1; ++i) {
@@ -53,7 +57,9 @@ void drawScope(const std::array<float, 512>& samples) {
 static void AudioCb(void* bufferData, const unsigned int frames) {
     auto* samples = static_cast<float*>(bufferData);
     for (unsigned int i = 0; i < frames; i++) {
-        samples[i] = isPlaying ? oscie.nextSample(activeFreq) : 0.0f;
+        float mix = 0.0f;
+        for (auto & v : voysses) mix += v.nextSample();
+        samples[i] = std::clamp(mix * 0.25f, -1.0f, 1.0f);
         if (i < buffa.size()) buffa[i] = samples[i];
     }
 }
@@ -62,8 +68,8 @@ static void Update() {
     BeginDrawing();
     ClearBackground(DARKGRAY);
     DrawText("Audio Visualiser", 20, 20, 20, RAYWHITE);
-    std::string wfText = "";
-    switch (oscie.wavefom) {
+    std::string wfText;
+    switch (mainWaveform) {
         case oscy::Sine:
             wfText = "Sine";
             break;
@@ -73,35 +79,38 @@ static void Update() {
         case oscy::Saw:
             wfText = "Saw";
             break;
-
     }
     DrawText(("Current Waveform = " + wfText + " (Press 1-3 to swap)").c_str(), 20, 40, 20, RAYWHITE);
     DrawText("Press Buttons A-K on your keyboard to play sum notes", 20, 60, 20, RAYWHITE);
     isPlaying = false;
-    activeFreq = 0;
+    //activeFreq = 0;
 
     // Waveform stuffs
-    if (IsKeyPressed(KEY_ONE)) oscie.wavefom = oscy::Sine;
-    else if (IsKeyPressed(KEY_TWO)) oscie.wavefom = oscy::Square;
-    else if (IsKeyPressed(KEY_THREE)) oscie.wavefom = oscy::Saw;
+    if (IsKeyPressed(KEY_ONE)) mainWaveform = oscy::Sine;
+    else if (IsKeyPressed(KEY_TWO)) mainWaveform = oscy::Square;
+    else if (IsKeyPressed(KEY_THREE)) mainWaveform = oscy::Saw;
 
-    // Key note stuffs
-    bool foundKey = false;
-    float nextFreq = 0.0f;
-    int activeKey = 0;
+    for (auto& v: voysses) v.osc.wavefom = mainWaveform;
+
+
     for (const auto& note : keyboard) {
-        if (!IsKeyDown(note.key)) {
-            activeKey++;
+        if (IsKeyReleased(note.key)) {
+            for (voyss& v : voysses) {
+                if (v.currentKey == note.key && v.envStaet != voyss::Release && v.envStaet != voyss::Idle)
+                    v.noteOff();
+            }
             continue;
         }
-        foundKey = true;
-        nextFreq = note.freq;
-        break;
+        if (IsKeyPressed(note.key)) {
+            for (voyss& v : voysses) {
+                if (v.envStaet != voyss::Idle) continue;
+                v.noteOn(note.key, note.freq);
+                break;
+            }
+        }
     }
-    isPlaying = foundKey;
-    activeFreq = nextFreq;
 
-    if (isPlaying) DrawText(Keys[activeKey], 350, 80, 20, RAYWHITE);
+    //if (isPlaying) DrawText("", 350, 80, 20, RAYWHITE);
     drawScope(buffa);
     EndDrawing();
 }
