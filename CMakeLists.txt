@@ -18,5 +18,7 @@ add_executable(cpp_synth main.cpp
         oscy.cpp
         oscy.h
         voyss.cpp
-        voyss.h)
+        voyss.h
+        ui.cpp
+        ui.h)
 target_link_libraries(cpp_synth PRIVATE raylib)

@@ -1,7 +1,3 @@
-//
-// Created by josh on 06/12/2026.
-//
-
 #ifndef CPP_SYNTH_VOYSS_H
 #define CPP_SYNTH_VOYSS_H
 #pragma once

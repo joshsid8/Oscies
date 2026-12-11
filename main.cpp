@@ -5,7 +5,7 @@
 #include "oscy.h"
 #include "raylib.h"
 #include "voyss.h"
-
+#include "ui.h"
 static std::array<voyss, 8> voysses;
 // remove the singular oscillator variable and use the voices class
 //oscy oscie;
@@ -64,7 +64,11 @@ static void AudioCb(void* bufferData, const unsigned int frames) {
     }
 }
 
+static std::array<float, 4> test = {400, 300, 10, 10};
+static bool showGrid = false;
 static void Update() {
+    if (IsKeyPressed(KEY_TAB)) showGrid = !showGrid;
+
     BeginDrawing();
     ClearBackground(DARKGRAY);
     DrawText("Audio Visualiser", 20, 20, 20, RAYWHITE);
@@ -82,6 +86,18 @@ static void Update() {
     }
     DrawText(("Current Waveform = " + wfText + " (Press 1-3 to swap)").c_str(), 20, 40, 20, RAYWHITE);
     DrawText("Press Buttons A-K on your keyboard to play sum notes", 20, 60, 20, RAYWHITE);
+
+    if (IsKeyPressed(KEY_RIGHT)) test[0] += 10; else if (IsKeyPressed(KEY_LEFT)) test[0] -= 10;
+    else if (IsKeyPressed(KEY_DOWN)) test[1] += 10; else if (IsKeyPressed(KEY_UP)) test[1] -= 10;
+    else if (IsKeyPressed(KEY_KP_6)) test[2] += 10; else if (IsKeyPressed(KEY_KP_4)) test[2] -= 10;
+    else if (IsKeyPressed(KEY_KP_2)) test[3] += 10; else if (IsKeyPressed(KEY_KP_8)) test[3] -= 10;
+
+    if (IsKeyPressed(KEY_ENTER)) {
+        std::cout << "Coords:" << std::endl;
+        for (const float t: test) std::cout << t << ", ";
+        std::cout << std::endl;
+    }
+    ui::DrawButton({test[0], test[1], test[2], test[3]}, "Butun", false, GRAY);
     isPlaying = false;
     //activeFreq = 0;
 
@@ -91,7 +107,6 @@ static void Update() {
     else if (IsKeyPressed(KEY_THREE)) mainWaveform = oscy::Saw;
 
     for (auto& v: voysses) v.osc.wavefom = mainWaveform;
-
 
     for (const auto& note : keyboard) {
         if (IsKeyReleased(note.key)) {
@@ -112,13 +127,14 @@ static void Update() {
 
     //if (isPlaying) DrawText("", 350, 80, 20, RAYWHITE);
     drawScope(buffa);
+    if (showGrid) ui::DrawGrid(windowSize[0], windowSize[1]);
     EndDrawing();
 }
 
 int main() {
     // initialise window
 
-    InitWindow(windowSize[0], windowSize[1], "WindowTest!");
+    InitWindow(windowSize[0], windowSize[1], "Oscies!");
     SetTargetFPS(60);
 
     // audio stuffs
